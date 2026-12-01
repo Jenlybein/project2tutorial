@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""scaffold_teardown.py — 建出拆解教程的目录骨架（只建目录，不建空占位文件）。
+"""scaffold_teardown.py — 建出六板块拆解教程的目录骨架（只建目录，不建空占位文件）。
 
 做的事:
-  * 建交付目录：00-项目综述 / 01-整体架构 / 02-技术栈 / 03-具体实现 / 04-面试与简历
-  * 建 03-具体实现/00-项目准备/
-  * 建 assets/ 并按章节一一镜像出子目录（图跟着章节走，找图不用翻扁平列表）
+  * 建六大交付板块：
+      00-项目认知 / 01-功能全景 / 02-代码架构 / 03-技术栈与环境准备 / 04-渐进式实战 / 05-复盘与面试指南
+  * 根目录及每个章节目录、每个实战主题目录均内置同级 assets/（就近放图，正文统一写 assets/<图名>.svg）
   * 建 .work/ 阶段工作区（中间产物，不交付、不进 README、审计会跳过）
-  * 可选 --steps 一次建好 03-具体实现/NN-<能力主题>/ 与对应 assets 子目录
+  * 可选 --steps 一次建好 04-渐进式实战/NN-<能力主题>/ 与其同级 assets/
+  * 注意：04-渐进式实战/ 根目录只放编号主题子目录，严禁散落 00-*.md 文件
 
 用法:
     python scaffold_teardown.py "知识库问答-拆解教程"
-    python scaffold_teardown.py ./my-proj-拆解教程 --steps "工程可维护性,混合检索"
+    python scaffold_teardown.py ./my-proj-拆解教程 --steps "项目骨架搭建,核心业务闭环"
 退出码 0。只依赖标准库。
 """
 import argparse
@@ -19,10 +20,23 @@ import os
 import re
 import sys
 
-TOP_DIRS = ["00-项目综述", "01-整体架构", "02-技术栈", "04-面试与简历"]
-PREP_DIR = os.path.join("03-具体实现", "00-项目准备")
-WORK_SUBDIRS = ["01-map", "02-arch", "03-deepdive", "freeze",
-                "05-authoring", "06-review"]
+TOP_DIRS = [
+    "00-项目认知",
+    "01-功能全景",
+    "02-代码架构",
+    "03-技术栈与环境准备",
+    "04-渐进式实战",
+    "05-复盘与面试指南",
+]
+PRACTICAL_DIR = "04-渐进式实战"
+WORK_SUBDIRS = [
+    "01-map",
+    "02-arch",
+    "03-deepdive",
+    "freeze",
+    "05-authoring",
+    "06-review",
+]
 
 
 def resolve_target(arg):
@@ -49,9 +63,9 @@ def normalize_steps(raw):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="拆解教程目录骨架")
+    parser = argparse.ArgumentParser(description="拆解教程六板块目录骨架生成器")
     parser.add_argument("target", help="教程目录，或项目名（会自动补 -拆解教程）")
-    parser.add_argument("--steps", default="", help="能力主题名，逗号分隔，如 \"工程可维护性,混合检索\"")
+    parser.add_argument("--steps", default="", help="实战主题名，逗号分隔，如 \"项目骨架搭建,核心业务闭环\"")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
@@ -62,20 +76,17 @@ def main():
 
     root = resolve_target(args.target)
     steps = normalize_steps(args.steps)
+    step_dirs = [os.path.join(PRACTICAL_DIR, s) for s in steps]
 
-    chapter_dirs = list(TOP_DIRS)
-    chapter_dirs.insert(3, "03-具体实现")
-    step_dirs = [os.path.join("03-具体实现", s) for s in steps]
-
-    wanted = [root]
-    wanted += [os.path.join(root, d) for d in chapter_dirs]
-    wanted += [os.path.join(root, PREP_DIR)]
-    wanted += [os.path.join(root, s) for s in step_dirs]
+    wanted = [root, os.path.join(root, "assets")]
+    for d in TOP_DIRS:
+        wanted.append(os.path.join(root, d))
+        if d != PRACTICAL_DIR:
+            wanted.append(os.path.join(root, d, "assets"))
+    for s in step_dirs:
+        wanted.append(os.path.join(root, s))
+        wanted.append(os.path.join(root, s, "assets"))
     wanted += [os.path.join(root, ".work")] + [os.path.join(root, ".work", d) for d in WORK_SUBDIRS]
-
-    # assets mirrors chapters (and steps), same names, no numbering prefixes added
-    asset_mirrors = chapter_dirs + [PREP_DIR] + step_dirs
-    wanted += [os.path.join(root, "assets")] + [os.path.join(root, "assets", d) for d in asset_mirrors]
 
     created = []
     for d in wanted:
@@ -99,19 +110,20 @@ def main():
 
     print("\n目录骨架:")
     print(root.replace("\\", "/"))
-    for d in chapter_dirs:
-        print("   " + d + "/")
-        if d == "03-具体实现":
-            print("     00-项目准备/   01-外部服务.md / 02-搭建骨架.md")
+    print("   assets/                           (根目录全局配图，如学习路线图)")
+    for d in TOP_DIRS:
+        if d == PRACTICAL_DIR:
+            print("   " + d + "/")
             for s in steps:
-                print("     " + s + "/   00-来龙去脉.md / 01-亮点难点.md / 02-功能流程与架构.md / 03-具体实现.md")
-    print("   assets/<与章节同名的子目录>/")
-    print("   .work/  （中间产物，不交付）")
+                print("     " + s + "/   01-设计认知与流转.md / 02-亮点与难点.md / 03-动手实现与验收.md + assets/")
+        else:
+            print("   " + d + "/   (+ assets/)")
+    print("   .work/                            (中间产物，不交付)")
 
     if not steps:
-        print("\n提示: 能力主题还不确定时，实现目录可在 Phase 5 由主笔定稿后再补建；")
-        print("      也可跑 --steps 一次建好，例如 --steps \"工程可维护性,混合检索\"")
-    print("\n下一步: Phase 1 —— 派 senior-engineer 产出 .work/01-map/codemap.md")
+        print("\n提示: 实战主题还不确定时，可在 Phase 5 定稿后再用 --steps 补建。")
+    print("\nPhase 0 末尾: 建 .work/glossary.md 全局术语表骨架（分组 + 已确定的核心概念）")
+    print("下一步: Phase 1 —— 派 senior-engineer 产出 .work/01-map/codemap.md")
     return 0
 
 
