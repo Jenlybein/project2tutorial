@@ -59,6 +59,9 @@ WORK_REF_RE = re.compile(
 REVERSE_ENG_VOICE_RE = re.compile(
     r"(?:反向拆解|源码反推|源仓库|自带文档|自带\s*\d+\s*篇|冲突以代码为准|交叉校验|标「需验证」|旧口径)"
 )
+NAV_CHATTER_RE = re.compile(
+    r"(?:请继续阅读|继续阅读\s*\[|上一篇|下一篇|前一篇|上一章|下一章|本篇承接|承接\s*\[)"
+)
 CODE_PATH_WITH_EXT_RE = re.compile(
     r"(?<![A-Za-z0-9_.\-/])(?:[A-Za-z0-9_.\-]+/)+[A-Za-z0-9_.\-]+\."
     r"(?:py|ts|tsx|js|jsx|vue|go|rs|java|kt|cs|cpp|c|h|sql|toml|yaml|yml|json|ini|cfg|sh|ps1|css|scss|html)\b"
@@ -527,6 +530,11 @@ class Audit:
             if rm:
                 self.add("error", "reverse-eng-voice", path, i,
                          "正文出现反向拆解上帝视角措辞「%s」：请改为「项目尚未实现、从零设计搭建」的构建视角" % rm.group(0))
+            if os.path.basename(path) != "README.md":
+                nm = NAV_CHATTER_RE.search(ln)
+                if nm:
+                    self.add("error", "nav-chatter", path, i,
+                             "正文出现上下篇串场或导读导航话术「%s」：开篇直接切入主题，文末直接收在最后一条结论即可" % nm.group(0))
 
     def check_image_ref(self, path, line_no, alt, target, chapter):
         if not target:
